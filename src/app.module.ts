@@ -9,6 +9,17 @@ import { LogMiddlewareMiddleware } from './middlewares/log-middleware/log-middle
 import Joi from 'joi';
 import { inject } from 'vitest';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { UsersModule } from './users/users.module.js';
+import { AuthorsModule } from './authors/authors.module.js';
+import { CategoriesModule } from './categories/categories.module.js';
+import { PublishersModule } from './publishers/publishers.module.js';
+import { CustomersModule } from './customers/customers.module.js';
+import { CustomerAddressesModule } from './customer-addresses/customer-addresses.module.js';
+import { BookAuthorsModule } from './book-authors/book-authors.module.js';
+import { OrdersModule } from './orders/orders.module.js';
+import { OrderItemsModule } from './order-items/order-items.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
+import { ShipmentsModule } from './shipments/shipments.module.js';
 
 @Module({
   imports: [
@@ -45,7 +56,29 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
         synchronize: configService.get<string>('NODE_ENV') === 'development'
       })
-    })
+    }),
+
+    UsersModule,
+
+    AuthorsModule,
+
+    CategoriesModule,
+
+    PublishersModule,
+
+    CustomersModule,
+
+    CustomerAddressesModule,
+
+    BookAuthorsModule,
+
+    OrdersModule,
+
+    OrderItemsModule,
+
+    PaymentsModule,
+
+    ShipmentsModule
     
   ],
   controllers: [AppController],
