@@ -7,7 +7,7 @@ import { BooksModule } from './books/books.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { LogMiddlewareMiddleware } from './middlewares/log-middleware/log-middleware.middleware.js';
 import Joi from 'joi';
-import { inject } from 'vitest';
+
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from './users/users.module.js';
 import { AuthorsModule } from './authors/authors.module.js';
