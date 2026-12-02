@@ -1,114 +1,89 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+## Pengujian Transaksi (Orders)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Pengujian ini dilakukan untuk memastikan bahwa proses transaksi pemesanan buku berjalan dengan benar menggunakan mekanisme database transaction. Pengujian dilakukan melalui dua skenario, yaitu transaksi berhasil dan transaksi gagal.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+### 1. Pengujian Transaksi Berhasil
 
-## Description
+**Tujuan:** Memastikan seluruh data yang valid dapat disimpan ke database dan stok buku berkurang sesuai jumlah pesanan.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+**Endpoint:**
+- Method: `POST`
+- URL: `http://localhost:3000/orders`
 
-## Project setup
+**Request Body:**
 
-```bash
-$ npm install
+```json
+{
+  "customerId": "79424b7f-c900-49a1-95e8-141123e2402b",
+  "orderNumber": "ORD-2026-002",
+  "items": [
+    {
+      "bookId": "54fb3727-87ca-4651-a43c-4c190af1c797",
+      "quantity": 2
+    }
+  ]
+}
 ```
 
-## Compile and run the project
+**Hasil Pengujian:**
+- Status HTTP: `201 Created`
+- Data pesanan berhasil disimpan ke tabel `orders`.
+- Detail pesanan berhasil disimpan ke tabel `order_items`.
+- Stok buku berkurang dari 10 menjadi 8 karena jumlah pembelian sebanyak 2 buku.
+- Status pesanan: `pending`.
 
-```bash
-# development
-$ npm run start
+**Kesimpulan:** Pengujian berhasil. Seluruh data transaksi yang valid berhasil disimpan ke database dan stok buku diperbarui sesuai jumlah pembelian.
 
-# watch mode
-$ npm run start:dev
+### 2. Pengujian Transaksi Gagal
 
-# production mode
-$ npm run start:prod
+**Tujuan:** Memastikan bahwa apabila terdapat data yang tidak valid, seluruh proses transaksi dibatalkan dan tidak ada perubahan data yang tersimpan.
+
+**Endpoint:**
+- Method: `POST`
+- URL: `http://localhost:3000/orders`
+
+**Request Body:**
+
+```json
+{
+  "customerId": "79424b7f-c900-49a1-95e8-141123e2402b",
+  "orderNumber": "ORD-2026-003",
+  "items": [
+    {
+      "bookId": "54fb3727-87ca-4651-a43c-4c190af1c797",
+      "quantity": 1
+    },
+    {
+      "bookId": "11111111-1111-4111-8111-111111111111",
+      "quantity": 1
+    }
+  ]
+}
 ```
 
-## Run tests
+**Kesalahan yang Diberikan:**
 
-```bash
-# unit tests
-$ npm run test
+Book ID kedua menggunakan UUID yang valid secara format, tetapi tidak terdaftar di database.
 
-# e2e tests
-$ npm run test:e2e
+**Hasil Pengujian:**
+- Status HTTP: `404 Not Found`.
+- Sistem memberikan pesan bahwa buku tidak ditemukan.
+- Data pesanan dengan nomor `ORD-2026-003` tidak tersimpan.
+- Pengurangan stok pada buku pertama dibatalkan.
+- Stok buku tetap 8.
 
-# test coverage
-$ npm run test:cov
-```
+**Kesimpulan:** Pengujian berhasil. Sistem mendeteksi data buku yang tidak valid dan membatalkan seluruh proses transaksi menggunakan mekanisme rollback.
 
-## Deployment
+### 3. Kesimpulan Keseluruhan
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Berdasarkan kedua skenario pengujian, fitur transaksi pemesanan buku telah berjalan sesuai dengan yang diharapkan.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+| Skenario | Hasil |
+|---|---|
+| Semua data valid | Berhasil disimpan |
+| Terdapat data tidak valid | Transaksi dibatalkan |
+| Stok pada transaksi berhasil | Berkurang sesuai pesanan |
+| Stok pada transaksi gagal | Tetap seperti semula |
+| Mekanisme transaksi | Berhasil menggunakan rollback |
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observer](https://observer.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Dengan menggunakan `DataSource.transaction()` dari TypeORM, sistem memastikan bahwa seluruh proses transaksi berhasil secara keseluruhan atau dibatalkan apabila terjadi kesalahan. Hal ini mencegah terjadinya penyimpanan data secara tidak lengkap (*partial transaction*).
