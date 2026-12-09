@@ -1,89 +1,123 @@
-## Pengujian Transaksi (Orders)
+# API Role & Permission Management
 
-Pengujian ini dilakukan untuk memastikan bahwa proses transaksi pemesanan buku berjalan dengan benar menggunakan mekanisme database transaction. Pengujian dilakukan melalui dua skenario, yaitu transaksi berhasil dan transaksi gagal.
+## Deskripsi
+Project ini merupakan REST API berbasis NestJS dan PostgreSQL untuk mengelola Role dan Permission serta mengatur hak akses pengguna menggunakan sistem Role-Based Access Control (RBAC).
 
-### 1. Pengujian Transaksi Berhasil
+## Teknologi
+- NestJS
+- TypeScript
+- PostgreSQL
+- TypeORM
+- JWT Authentication
+- Thunder Client
 
-**Tujuan:** Memastikan seluruh data yang valid dapat disimpan ke database dan stok buku berkurang sesuai jumlah pesanan.
+## Menjalankan Project
 
-**Endpoint:**
-- Method: `POST`
-- URL: `http://localhost:3000/orders`
+Install dependencies:
 
-**Request Body:**
-
-```json
-{
-  "customerId": "79424b7f-c900-49a1-95e8-141123e2402b",
-  "orderNumber": "ORD-2026-002",
-  "items": [
-    {
-      "bookId": "54fb3727-87ca-4651-a43c-4c190af1c797",
-      "quantity": 2
-    }
-  ]
-}
+```bash
+npm install
 ```
 
-**Hasil Pengujian:**
-- Status HTTP: `201 Created`
-- Data pesanan berhasil disimpan ke tabel `orders`.
-- Detail pesanan berhasil disimpan ke tabel `order_items`.
-- Stok buku berkurang dari 10 menjadi 8 karena jumlah pembelian sebanyak 2 buku.
-- Status pesanan: `pending`.
+Jalankan server:
 
-**Kesimpulan:** Pengujian berhasil. Seluruh data transaksi yang valid berhasil disimpan ke database dan stok buku diperbarui sesuai jumlah pembelian.
-
-### 2. Pengujian Transaksi Gagal
-
-**Tujuan:** Memastikan bahwa apabila terdapat data yang tidak valid, seluruh proses transaksi dibatalkan dan tidak ada perubahan data yang tersimpan.
-
-**Endpoint:**
-- Method: `POST`
-- URL: `http://localhost:3000/orders`
-
-**Request Body:**
-
-```json
-{
-  "customerId": "79424b7f-c900-49a1-95e8-141123e2402b",
-  "orderNumber": "ORD-2026-003",
-  "items": [
-    {
-      "bookId": "54fb3727-87ca-4651-a43c-4c190af1c797",
-      "quantity": 1
-    },
-    {
-      "bookId": "11111111-1111-4111-8111-111111111111",
-      "quantity": 1
-    }
-  ]
-}
+```bash
+npm run start:dev
 ```
 
-**Kesalahan yang Diberikan:**
+Alamat API:
 
-Book ID kedua menggunakan UUID yang valid secara format, tetapi tidak terdaftar di database.
+```text
+http://localhost:3000
+```
 
-**Hasil Pengujian:**
-- Status HTTP: `404 Not Found`.
-- Sistem memberikan pesan bahwa buku tidak ditemukan.
-- Data pesanan dengan nomor `ORD-2026-003` tidak tersimpan.
-- Pengurangan stok pada buku pertama dibatalkan.
-- Stok buku tetap 8.
+## Fitur
+- CRUD Roles.
+- CRUD Permissions.
+- Menetapkan Role kepada User.
+- Menetapkan Permission kepada Role.
+- Autentikasi menggunakan JWT.
+- Pembatasan akses berdasarkan Permission.
 
-**Kesimpulan:** Pengujian berhasil. Sistem mendeteksi data buku yang tidak valid dan membatalkan seluruh proses transaksi menggunakan mekanisme rollback.
+## API Endpoint
 
-### 3. Kesimpulan Keseluruhan
+### 1. Roles
 
-Berdasarkan kedua skenario pengujian, fitur transaksi pemesanan buku telah berjalan sesuai dengan yang diharapkan.
-
-| Skenario | Hasil |
+| Method | Endpoint |
 |---|---|
-| Semua data valid | Berhasil disimpan |
-| Terdapat data tidak valid | Transaksi dibatalkan |
-| Stok pada transaksi berhasil | Berkurang sesuai pesanan |
-| Stok pada transaksi gagal | Tetap seperti semula |
-| Mekanisme transaksi | Berhasil menggunakan rollback |
+| POST | `http://localhost:3000/roles` |
+| GET | `http://localhost:3000/roles` |
+| GET | `http://localhost:3000/roles/0a273801-768b-43fe-81a0-a732729d74d3` |
+| PUT | `http://localhost:3000/roles/0a273801-768b-43fe-81a0-a732729d74d3` |
+| DELETE | `http://localhost:3000/roles/0a273801-768b-43fe-81a0-a732729d74d3` |
 
-Dengan menggunakan `DataSource.transaction()` dari TypeORM, sistem memastikan bahwa seluruh proses transaksi berhasil secara keseluruhan atau dibatalkan apabila terjadi kesalahan. Hal ini mencegah terjadinya penyimpanan data secara tidak lengkap (*partial transaction*).
+### 2. Permissions
+
+| Method | Endpoint |
+|---|---|
+| POST | `http://localhost:3000/permissions` |
+| GET | `http://localhost:3000/permissions` |
+| GET | `http://localhost:3000/permissions/3debdf56-577f-4df3-9ed5-9d596a7aa933` |
+| PUT | `http://localhost:3000/permissions/3debdf56-577f-4df3-9ed5-9d596a7aa933` |
+| DELETE | `http://localhost:3000/permissions/3debdf56-577f-4df3-9ed5-9d596a7aa933` |
+
+### 3. Assign Permission kepada Role
+
+**Method:** POST
+
+**URL:**
+
+```text
+http://localhost:3000/role/0a273801-768b-43fe-81a0-a732729d74d3/assign-permission
+```
+
+Request Body:
+
+```json
+{
+  "permission": "3debdf56-577f-4df3-9ed5-9d596a7aa933"
+}
+```
+
+### 4. Assign Role kepada User
+
+**Method:** POST
+
+**URL:**
+
+```text
+http://localhost:3000/user/982d13e9-fabc-4640-9ad8-6ad3fcdfede6/assign-role
+```
+
+Request Body:
+
+```json
+{
+  "role": "0a273801-768b-43fe-81a0-a732729d74d3"
+}
+```
+
+## Autentikasi
+
+Endpoint yang membutuhkan autentikasi menggunakan JWT dengan format:
+
+```text
+Authorization: Bearer <token>
+```
+
+## Pengujian API
+
+Pengujian dilakukan menggunakan Thunder Client. Endpoint yang telah diuji:
+
+- GET Roles.
+- GET Permissions.
+- PUT Permission.
+- GET Permission berdasarkan Role.
+- POST Assign Permission.
+- POST Assign Role.
+
+Pengujian assign permission dan assign role juga telah memverifikasi bahwa sistem dapat mencegah penambahan relasi yang sama secara berulang.
+
+## Database
+
+Project menggunakan PostgreSQL sebagai database dan TypeORM untuk mengelola data serta relasi antarentitas.
