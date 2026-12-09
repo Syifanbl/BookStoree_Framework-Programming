@@ -2,25 +2,23 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import { PermissionsService } from './permissions.service.js';
-import { PermissionsController } from './permissions.controller.js';
+import { UsersModule } from '../users/users.module.js';
 
 import { Permission } from './entities/permission.entity.js';
-import { RolePermission } from './entities/role-permission.entity.js';
-
-import { UsersModule } from '../users/users.module.js';
+import { PermissionsController } from './permissions.controller.js';
+import { PermissionsService } from './permissions.service.js';
+import { PermissionsGuard } from '../common/guards/permissions.guard.js';
 
 @Module({
   imports: [
+    TypeOrmModule.forFeature([Permission]),
     UsersModule,
-
-    TypeOrmModule.forFeature([
-      Permission,
-      RolePermission,
-    ]),
   ],
-  providers: [PermissionsService],
   controllers: [PermissionsController],
-  exports: [PermissionsService, TypeOrmModule],
+  providers: [
+    PermissionsService,
+    PermissionsGuard,
+  ],
+  exports: [PermissionsService],
 })
 export class PermissionsModule {}
