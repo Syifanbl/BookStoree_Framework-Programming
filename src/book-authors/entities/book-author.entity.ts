@@ -1,8 +1,15 @@
-import {Entity, JoinColumn, ManyToOne, PrimaryColumn} from 'typeorm';
+
+import {
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryColumn,
+} from 'typeorm';
+
 import type { Relation } from 'typeorm';
+
 import { Author } from '../../authors/entities/author.entity.js';
 import { Book } from '../../books/entities/book-entity.js';
-
 
 @Entity({ name: 'book_authors' })
 export class BookAuthor {
@@ -12,11 +19,13 @@ export class BookAuthor {
   @PrimaryColumn({ name: 'author_id', type: 'uuid' })
   authorId: string;
 
-  @ManyToOne(() => Book, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Book, (book) => book.bookAuthors, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'book_id' })
   book: Relation<Book>;
 
-  @ManyToOne(() => Author, {
+  @ManyToOne(() => Author, (author) => author.bookAuthors, {
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'author_id' })
