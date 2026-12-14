@@ -1,4 +1,3 @@
-
 import 'dotenv/config';
 import * as bcrypt from 'bcrypt';
 
@@ -23,7 +22,7 @@ async function seed() {
     const rolePermissionRepository =
       dataSource.getRepository(RolePermission);
 
-    // Membuat role Admin jika belum tersedia
+    // Membuat role Admin 
     let adminRole = await roleRepository.findOneBy({
       description: 'Admin',
     });
@@ -88,7 +87,7 @@ async function seed() {
 
     console.log('Semua permission berhasil dihubungkan ke Admin');
 
-    // Membuat akun Admin jika belum tersedia
+    // Membuat akun Admin 
     const email = 'admin@api-a.com';
     const password = process.env.SEED_ADMIN_PASSWORD || 'Admin123!';
 
@@ -126,6 +125,73 @@ async function seed() {
     }
 
     console.log('Role Admin berhasil dihubungkan ke akun Admin');
+
+    // ===== STAFF =====
+    let staffRole = await roleRepository.findOneBy({ description: 'Staff' });
+
+    if (!staffRole) {
+      staffRole = await roleRepository.save(
+        roleRepository.create({ description: 'Staff' }),
+      );
+    }
+
+    // Permission untuk Staff (sesuaikan dengan kebutuhan tugas)
+    for (const description of ['user.read']) {
+      const permission = await permissionRepository.findOneByOrFail({
+        description,
+      });
+
+      const existing = await rolePermissionRepository.findOneBy({
+        role_id: staffRole.id,
+        permissions_id: permission.id,
+      });
+
+      if (!existing) {
+        await rolePermissionRepository.save(
+          rolePermissionRepository.create({
+            role_id: staffRole.id,
+            permissions_id: permission.id,
+          }),
+        );
+      }
+    }
+
+    // Akun Staff
+    const staffEmail = 'staff@mail.com';
+    let staffUser = await userRepository.findOneBy({ email: staffEmail });
+
+    if (!staffUser) {
+      staffUser = await userRepository.save(
+        userRepository.create({
+          nama: 'Staff',
+          email: staffEmail,
+          phone: '081234567891',
+          alamat: 'Tegal',
+          password: await bcrypt.hash('Admin123!', 10),
+        }),
+      );
+      console.log('Akun Staff berhasil dibuat');
+    } else {
+      // reset password kalau akun sudah ada
+      await userRepository.update(staffUser.id, {
+        password: await bcrypt.hash('Admin123!', 10),
+      });
+      console.log('Password Staff diperbarui');
+    }
+
+    const existingStaffRole = await userRoleRepository.findOneBy({
+      user_id: staffUser.id,
+      role_id: staffRole.id,
+    });
+
+    if (!existingStaffRole) {
+      await userRoleRepository.save(
+        userRoleRepository.create({
+          user_id: staffUser.id,
+          role_id: staffRole.id,
+        }),
+      );
+    }
 
     console.log('================================');
     console.log('SEEDING BERHASIL');
